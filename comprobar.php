@@ -19,12 +19,18 @@
             exit;
         }
 
+        // Solo es error real cuando no hay ningún dato (ni de INEGI ni de caché anterior).
+        // 'obsoleto' (se usa el caché previo) y 'no_guardado' (sin permiso de escritura) se reportan como advertencia.
+        $advertencias = [];
         $estadoCache = null;
         obtenerIndicadorInegi(INEGI_INDICADOR_POBLACION, INEGI_ESTADO, false, $estadoCache);
-        if (in_array($estadoCache, ['obsoleto', 'error', 'no_guardado'], true)) {
-            http_response_code(503);
-            echo json_encode(['error' => 'No fue posible actualizar el caché de población de INEGI.'], JSON_UNESCAPED_UNICODE);
+        if ($estadoCache === 'error') {
+            http_response_code(502);
+            echo json_encode(['error' => 'No fue posible obtener la población estatal de INEGI y no hay caché disponible.'], JSON_UNESCAPED_UNICODE);
             exit;
+        }
+        if (in_array($estadoCache, ['obsoleto', 'no_guardado'], true)) {
+            $advertencias[] = INEGI_ESTADO . ': ' . $estadoCache;
         }
 
         $tamanoLote = 3;
@@ -33,17 +39,20 @@
             $estadoCache = null;
             obtenerIndicadorInegi(INEGI_INDICADOR_POBLACION, $municipio['clave'], false, $estadoCache);
             if (in_array($estadoCache, ['obsoleto', 'error', 'no_guardado'], true)) {
-                http_response_code(503);
-                echo json_encode(['error' => 'La precarga se detuvo; se conservará el caché anterior disponible.'], JSON_UNESCAPED_UNICODE);
-                exit;
+                $advertencias[] = $municipio['clave'] . ': ' . $estadoCache;
             }
         }
 
         $siguiente = $inicio + count($municipiosLote);
-        echo json_encode([
+        $respuesta = [
             'completo' => $siguiente >= count($catalogoMunicipios),
             'siguiente' => $siguiente
-        ], JSON_UNESCAPED_UNICODE);
+        ];
+        if (!empty($advertencias)) {
+            error_log('Precarga INEGI con advertencias: ' . implode(', ', $advertencias));
+            $respuesta['advertencias'] = $advertencias;
+        }
+        echo json_encode($respuesta, JSON_UNESCAPED_UNICODE);
         exit;
     }
 
@@ -806,12 +815,14 @@
                         : ((int) $poblacion_municipio > 50000
                             ? 'Dos fórmulas completas por municipio con más de 50,000 habitantes.'
                             : 'Una fórmula completa por municipio con hasta 50,000 habitantes.'),
-                    'documentos_aceptados' => [
-                        'Certificado médico',
-                        'Constancia médica',
-                        'Certificado Digital de Discapacidad',
-                        'Credencial Nacional de Personas con Discapacidad Permanente'
-                    ]
+                    // AI 134/2026: se invalidó el catálogo documental del art. 4, párrafo cuarto,
+                    // y recobró vigencia el texto de 2023 (CIF + opinión de un Comité).
+                    'acreditacion' => [
+                        'criterio' => 'Conforme a la Clasificación Internacional del Funcionamiento, de la Discapacidad y de la Salud (CIF) y la legislación de la materia, bajo el modelo social de discapacidad.',
+                        'opinion' => 'Comité integrado por la Comisión Estatal de Derechos Humanos y miembros de la sociedad civil organizada, que emite opinión sobre cada postulación.',
+                        'catalogo_cerrado_de_documentos' => false
+                    ],
+                    'fundamento' => 'Art. 4, párrafo cuarto, del Código Electoral de Hidalgo (texto del 30/03/2023, reviviscencia por la AI 134/2026).'
                 ],
                 'joven' => [
                     'formulas_completas_minimas' => 1,
@@ -950,8 +961,10 @@
 
     /**
      * Define la integración del cabildo por población municipal:
-     * <20,000: 1 síndico, 4 regidores MR y 3 RP; 20,000-50,000: 1 síndico,
-     * 5 regidores MR y 4 RP; >50,000: 1 síndico, 8 regidores MR y 7 RP.
+     * hasta 50,000: 1 síndico, 5 regidores MR y 4 RP; >50,000: 1 síndico,
+     * 8 regidores MR y 7 RP. La SCJN (AI 134/2026) invalidó la fracción I
+     * del art. 16 (menos de 20,000: 4 MR y 3 RP) y la porción "20,000 y" de
+     * la fracción II, por lo que esos municipios se integran como la fracción II.
      * En todos los rangos se agrega una presidencia.
      */
     function determinarEstructuraCabildo($poblacion) {
@@ -961,15 +974,7 @@
 
         $poblacion = (int) $poblacion;
 
-        if ($poblacion < 20000) {
-            return [
-                'presidente' => 1,
-                'sindicos' => 1,
-                'regidoresMR' => 4,
-                'regidoresRP' => 3,
-                'total' => 1 + 1 + 4 + 3
-            ];
-        } elseif ($poblacion <= 50000) {
+        if ($poblacion <= 50000) {
             return [
                 'presidente' => 1,
                 'sindicos' => 1,

@@ -365,6 +365,9 @@
       function precargarCacheMunicipal(inicio) {
         $.post(ajaxUrl, { consulta: 'precargar_cache_municipal', inicio: inicio })
           .done(function (respuesta) {
+            if (respuesta.advertencias && respuesta.advertencias.length) {
+              console.warn('Caché de INEGI sin actualizar (se usa el anterior): ' + respuesta.advertencias.join(', '));
+            }
             if (!respuesta.completo) {
               precargarCacheMunicipal(respuesta.siguiente);
             }

@@ -5,7 +5,7 @@
  * datos = {
  *   municipio: 'Nombre del municipio',
  *   total: 9,
- *   regidurias: 7,
+ *   regidurias: 9,
  *   formulas: { joven: 1, discapacidad: 1, indigena: 1, diversidad: 0 }
  *     cada valor: null = pendiente de confirmar, 0 = sin obligación, n >= 1 = fórmulas a postular
  * }

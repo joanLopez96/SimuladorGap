@@ -39,10 +39,7 @@ se omite el porcentaje en los resultados, aunque INEGI pueda tener un dato.
 
 La cantidad de cargos se determina usando la poblacion total:
 
-- Menos de 20,000 habitantes:
-    1 presidencia + 1 sindicatura + 4 regidurias MR + 3 regidurias RP
-    = 9 cargos.
-- De 20,000 a 50,000 habitantes, inclusive:
+- Hasta 50,000 habitantes, inclusive:
     1 presidencia + 1 sindicatura + 5 regidurias MR + 4 regidurias RP
     = 11 cargos.
 - Mas de 50,000 habitantes:
@@ -53,6 +50,12 @@ Formula general:
     total de cargos = presidencia + sindicaturas + regidurias MR + regidurias RP
 
 MR significa mayoria relativa y RP representacion proporcional.
+
+Fundamento: art. 16 del Codigo Electoral de Hidalgo conforme a la sentencia
+de la SCJN en la Accion de Inconstitucionalidad 134/2026, que invalido la
+fraccion I (menos de 20,000 habitantes: 4 MR + 3 RP, 9 cargos) y la porcion
+"20,000 y" de la fraccion II. Los 44 municipios con menos de 20,000
+habitantes se integran ahora igual que los de hasta 50,000 (11 cargos).
 
 4. REGLAS PARA AYUNTAMIENTOS
 
@@ -66,7 +69,12 @@ indigena de INEGI, la clasificacion municipal ni el tamano de la planilla.
 Cuando un municipio no tiene una cuota registrada, el requisito queda pendiente.
 
 Esta es una regla configurada para el simulador, no una verificacion de la
-normativa electoral vigente. Los indicadores de INEGI y la clasificacion
+normativa electoral vigente.
+
+PENDIENTE (AI 134/2026): el acuerdo IEEH-CG-038-2026 fija la cuota indigena
+como porcentaje de la planilla. Los municipios con menos de 20,000 habitantes
+pasaron de 9 a 11 cargos, por lo que sus cuotas registradas deben
+confirmarse o recalcularse sobre la nueva planilla. Los indicadores de INEGI y la clasificacion
 municipal siguen disponibles para sus otros usos, pero no determinan esta cuota.
 
 
@@ -76,9 +84,13 @@ municipal siguen disponibles para sus otros usos, pero no determinan esta cuota.
 - Hasta 50,000 habitantes, inclusive: 1 formula completa (2 candidaturas,
   propietaria y suplente).
 - Mas de 50,000 habitantes: 2 formulas completas (4 candidaturas).
-- Documentos aceptados en la configuracion: certificado medico, constancia
-  medica, Certificado Digital de Discapacidad y Credencial Nacional de
-  Personas con Discapacidad Permanente.
+- Acreditacion: conforme a la Clasificacion Internacional del
+  Funcionamiento, de la Discapacidad y de la Salud (CIF) y la legislacion de
+  la materia; un Comite integrado por la Comision Estatal de Derechos Humanos
+  y miembros de la sociedad civil organizada emite opinion sobre cada
+  postulacion. No hay un catalogo cerrado de documentos.
+  Fundamento: art. 4, parrafo cuarto, en el texto de 2023, que recobro
+  vigencia por la AI 134/2026 (se invalido el catalogo documental de 2026).
 
 Formula:
     formulas = 1, si poblacion <= 50,000
