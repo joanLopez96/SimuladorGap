@@ -672,6 +672,9 @@
           var reglaJoven = reglasMunicipales.joven || {};
           var reglaDiversidad = reglasMunicipales.diversidad_sexual_y_de_genero || {};
           var reglaIndigena = reglasMunicipales.indigena || {};
+          var reglasGenerales = info.reglas_postulacion && info.reglas_postulacion.generales
+            ? info.reglas_postulacion.generales
+            : {};
           $('#tipo').text(tipo);
           $('#president').text(info.presidente);
           $('#sindic').text(info.sindicos);
@@ -743,7 +746,8 @@
                 diversidad: reglaDiversidad.obligatoria === true
                   ? Number(diversidadCount || 1)
                   : reglaDiversidad.obligatoria === false ? 0 : null
-              }
+              },
+              permitirCompartirGaps: reglasGenerales.no_contabilizar_una_candidatura_en_mas_de_un_gap === false
             });
             $('#planilla-sim').prop('hidden', false);
           } else {

@@ -170,7 +170,8 @@
                 'requisitos_municipales' => construirReglasPostulacion(
                     $requisitoIndigena,
                     $requisitoDiversidad,
-                    $poblacionTotal
+                    $poblacionTotal,
+                    $nombreMunicipio
                 )['ayuntamientos']
             ];
         }
@@ -404,7 +405,8 @@
         $row['reglas_postulacion'] = construirReglasPostulacion(
             $requisitoIndigena,
             $requisitoDiversidad,
-            $poblacion_municipio
+            $poblacion_municipio,
+            $nombreMunicipio
         );
 
         return $row;
@@ -879,8 +881,13 @@
     }
 
     // 3. Catálogo de reglas organizado por ámbito y grupo de atención prioritaria.
-    function construirReglasPostulacion($requisito_indigena, $requisito_diversidad, $poblacion_municipio) {
+    function construirReglasPostulacion($requisito_indigena, $requisito_diversidad, $poblacion_municipio, $nombre_municipio = null) {
         $formulasDiscapacidad = determinarAccionesAfirmativas($poblacion_municipio);
+        $permiteCompartirGap = in_array(
+            normalizarNombreMunicipio($nombre_municipio ?? ''),
+            ['HUEJUTLADEREYES', 'IXMIQUILPAN'],
+            true
+        );
         return [
             'ayuntamientos' => [
                 'indigena' => $requisito_indigena,
@@ -965,7 +972,7 @@
                 ]
             ],
             'generales' => [
-                'no_contabilizar_una_candidatura_en_mas_de_un_gap' => true,
+                'no_contabilizar_una_candidatura_en_mas_de_un_gap' => !$permiteCompartirGap,
                 'sustitucion_conserva_mismo_gap' => true,
                 'formula_completa_verifica_propietaria_y_suplente' => true,
                 'paridad' => [

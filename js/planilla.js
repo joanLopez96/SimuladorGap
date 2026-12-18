@@ -7,7 +7,8 @@
  *   total: 9,
  *   regidurias: 9,
  *   formulas: { joven: 1, discapacidad: 1, indigena: 1, diversidad: 0 }
- *     cada valor: null = pendiente de confirmar, 0 = sin obligación, n >= 1 = fórmulas a postular
+ *     cada valor: null = pendiente de confirmar, 0 = sin obligación, n >= 1 = fórmulas a postular,
+ *   permitirCompartirGaps: true solo donde una fórmula puede cubrir distintos GAP
  * }
  */
 (function () {
@@ -119,23 +120,25 @@
   function motivoPresidenciaIndigena() {
     if (!aplicaPresidenciaIndigena()) return null;
     var presidencia = buscarCasilla('presidencia-1');
-    var bloque = presidencia.bloque ? buscarBloque(presidencia.bloque) : null;
-    if (bloque && bloque.grupo === REGLAS_PLANILLA.presidenciaIndigena.grupo) return null;
+    var bloquesPresidencia = presidencia.bloques.map(buscarBloque);
+    if (bloquesPresidencia.some(function (bloque) {
+      return bloque.grupo === REGLAS_PLANILLA.presidenciaIndigena.grupo;
+    })) return null;
     var grupoPendiente = estado.bloques.some(function (b) {
       return !b.casilla && b.grupo === REGLAS_PLANILLA.presidenciaIndigena.grupo;
     });
-    if (!bloque && grupoPendiente) return null;
+    if (grupoPendiente && (!presidencia.bloques.length || estado.compartirGaps)) return null;
     return REGLAS_PLANILLA.presidenciaIndigena.descripcion;
   }
 
   function construirEstado(datos) {
     var casillas = [
-      { id: 'presidencia-1', cargo: 'presidencia', etiqueta: REGLAS_PLANILLA.cargos.presidencia.etiqueta, bloque: null },
-      { id: 'sindicatura-1', cargo: 'sindicatura', etiqueta: REGLAS_PLANILLA.cargos.sindicatura.etiqueta, bloque: null }
+      { id: 'presidencia-1', cargo: 'presidencia', etiqueta: REGLAS_PLANILLA.cargos.presidencia.etiqueta, bloques: [] },
+      { id: 'sindicatura-1', cargo: 'sindicatura', etiqueta: REGLAS_PLANILLA.cargos.sindicatura.etiqueta, bloques: [] }
     ];
     var regidurias = Math.max(0, parseInt(datos.regidurias, 10) || 0);
     for (var i = 1; i <= regidurias; i++) {
-      casillas.push({ id: 'regiduria-' + i, cargo: 'regiduria', lugar: i, etiqueta: 'Regidora(or) ' + i, bloque: null });
+      casillas.push({ id: 'regiduria-' + i, cargo: 'regiduria', lugar: i, etiqueta: 'Regidora(or) ' + i, bloques: [] });
     }
 
     var bloques = [];
@@ -164,6 +167,7 @@
       municipio: datos.municipio || '',
       total: datos.total,
       regidurias: regidurias,
+      compartirGaps: datos.permitirCompartirGaps === true,
       casillas: casillas,
       bloques: bloques,
       avisos: avisos,
@@ -198,16 +202,35 @@
   }
 
   function validarColocacion(bloque, casilla) {
-    if (casilla.bloque && casilla.bloque !== bloque.id) {
-      return 'Esa casilla ya tiene una fórmula. Retírela antes de colocar otra.';
+    if (casilla.bloques.indexOf(bloque.id) !== -1) return null;
+    if (casilla.bloques.length) {
+      if (!estado.compartirGaps || bloque.grupo === 'libre') {
+        return 'Esa casilla ya tiene una fórmula. Retírela antes de colocar otra.';
+      }
+      var gruposEnCasilla = casilla.bloques.map(function (id) {
+        return buscarBloque(id).grupo;
+      });
+      if (gruposEnCasilla.indexOf('libre') !== -1 || gruposEnCasilla.indexOf(bloque.grupo) !== -1) {
+        return 'Solo puede compartir casilla con fórmulas de GAP diferentes.';
+      }
+      var generoIncompatible = casilla.bloques.some(function (id) {
+        var existente = buscarBloque(id);
+        return existente.genero && bloque.genero && existente.genero !== bloque.genero;
+      });
+      if (generoIncompatible) {
+        return 'Las fórmulas de una casilla compartida deben tener el mismo género.';
+      }
     }
-    return motivoIncumplimiento(bloque, casilla);
+    var motivo = motivoIncumplimiento(bloque, casilla);
+    if (motivo) return motivo;
+    return null;
   }
 
   function retirar(bloqueId) {
     var bloque = buscarBloque(bloqueId);
     if (bloque.casilla) {
-      buscarCasilla(bloque.casilla).bloque = null;
+      var casilla = buscarCasilla(bloque.casilla);
+      casilla.bloques.splice(casilla.bloques.indexOf(bloqueId), 1);
       bloque.casilla = null;
     }
   }
@@ -215,14 +238,33 @@
   function colocar(bloqueId, casillaId) {
     var bloque = buscarBloque(bloqueId);
     var casilla = buscarCasilla(casillaId);
-    if (casilla.bloque === bloqueId) return { ok: true, mensaje: '' };
+    if (casilla.bloques.indexOf(bloqueId) !== -1) return { ok: true, mensaje: '' };
     var motivo = validarColocacion(bloque, casilla);
-    if (motivo) return { ok: false, mensaje: motivo, regla: !casilla.bloque };
+    if (motivo) return { ok: false, mensaje: motivo, regla: !casilla.bloques.length };
+    var generoCompartido = bloque.genero;
+    casilla.bloques.forEach(function (id) {
+      var generoExistente = buscarBloque(id).genero;
+      if (!generoCompartido && generoExistente) generoCompartido = generoExistente;
+    });
     retirar(bloqueId);
-    casilla.bloque = bloqueId;
+    casilla.bloques.push(bloqueId);
     bloque.casilla = casillaId;
+    if (casilla.bloques.length > 1) {
+      casilla.bloques.forEach(function (id) {
+        buscarBloque(id).genero = generoCompartido || null;
+      });
+    }
     estado.seleccion = null;
     return { ok: true, mensaje: etiquetaFormula(bloque) + ' colocada en ' + casilla.etiqueta + '.' };
+  }
+
+  /* Paridad se calcula por fórmula postulada, no por cada GAP que cubre. */
+  function formulasColocadas() {
+    return estado.casillas.filter(function (casilla) {
+      return casilla.bloques.length > 0;
+    }).map(function (casilla) {
+      return buscarBloque(casilla.bloques[0]);
+    });
   }
 
   /* Paridad de la planilla completa. Con n casillas: mujeres >= ceil(n/2) y hombres <= floor(n/2).
@@ -232,7 +274,7 @@
     var regla = REGLAS_PLANILLA.paridad;
     if (!regla.activa) return null;
     var n = estado.casillas.length;
-    var colocadas = estado.bloques.filter(function (b) { return b.casilla && b.genero; });
+    var colocadas = formulasColocadas().filter(function (b) { return b.genero; });
     var hombres = colocadas.filter(function (b) { return b.genero === 'hombre'; }).length;
     var mujeres = colocadas.filter(function (b) { return b.genero === 'mujer'; }).length;
     var maxHombres = Math.floor(n / 2);
@@ -261,7 +303,7 @@
     if (incumplidos.length) return { tipo: 'error', texto: 'Regla incumplida: ' + incumplidos[0] };
     var pendientes = estado.bloques.filter(function (b) { return !b.casilla; }).length;
     if (pendientes) return { tipo: 'aviso', texto: 'Faltan ' + pendientes + ' fórmula(s) por colocar para cumplir las reglas.' };
-    var sinGenero = estado.bloques.filter(function (b) { return !b.genero; }).length;
+    var sinGenero = formulasColocadas().filter(function (b) { return !b.genero; }).length;
     if (sinGenero) return { tipo: 'aviso', texto: 'Falta indicar el género de ' + sinGenero + ' fórmula(s) en el banco.' };
     if (estado.avisos.some(function (aviso) { return aviso.pendiente; })) {
       return { tipo: 'aviso', texto: 'Hay requisitos pendientes de confirmar para este municipio.' };
@@ -322,16 +364,24 @@
   function htmlCasilla(casilla) {
     var interior = '<span class="planilla-casilla-cargo">' + escapar(casilla.etiqueta) + '</span>';
     var descripcion = casilla.etiqueta + ': vacía';
-    if (casilla.bloque) {
-      var bloque = buscarBloque(casilla.bloque);
-      interior += htmlBloque(bloque, false);
-      descripcion = casilla.etiqueta + ': ' + etiquetaFormula(bloque);
+    if (casilla.bloques.length) {
+      var bloques = casilla.bloques.map(buscarBloque);
+      interior += bloques.map(function (bloque) {
+        return htmlBloque(bloque, false);
+      }).join('');
+      if (bloques.length > 1) {
+        interior += '<span class="planilla-casilla-compartida">Una fórmula cubre ' + bloques.length + ' GAP</span>';
+      }
+      descripcion = casilla.etiqueta + ': ' + bloques.map(function (bloque) {
+        return definicionDe(bloque).nombre;
+      }).join(', ') + (bloques.length > 1 ? ', una fórmula compartida' : '');
     } else {
       interior += '<span class="planilla-casilla-vacia">Vacía</span>';
     }
     interior += '<span class="planilla-suelta" aria-hidden="true">Suelta aquí</span>';
     return '<button type="button" class="planilla-casilla' +
-      (casilla.bloque ? ' is-ocupada' : '') +
+      (casilla.bloques.length ? ' is-ocupada' : '') +
+      (casilla.bloques.length > 1 ? ' is-compartida' : '') +
       '" data-casilla="' + casilla.id + '" aria-label="' + escapar(descripcion) + '">' + interior + '</button>';
   }
 
@@ -407,7 +457,9 @@
 
   function htmlContenido() {
     var seleccionado = estado.seleccion ? buscarBloque(estado.seleccion) : null;
-    var colocadas = estado.bloques.filter(function (b) { return b.casilla; }).length;
+    var colocadas = estado.casillas.filter(function (casilla) {
+      return casilla.bloques.length > 0;
+    }).length;
     var total = estado.casillas.length;
     var porcentaje = total ? Math.round(colocadas / total * 100) : 0;
     var casillasDeCargo = function (cargo) {
@@ -434,9 +486,9 @@
       '<div class="planilla-columna planilla-columna--planilla">' +
         '<h4 class="planilla-subtitulo">Planilla del municipio</h4>' +
         '<div class="planilla-progreso">' +
-          '<div class="planilla-progreso-barra is-' + (porcentaje === 100 ? 'completo' : porcentaje >= 50 ? 'medio' : 'inicial') + '" role="progressbar" aria-label="Fórmulas colocadas" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + colocadas + '">' +
+          '<div class="planilla-progreso-barra is-' + (porcentaje === 100 ? 'completo' : porcentaje >= 50 ? 'medio' : 'inicial') + '" role="progressbar" aria-label="Casillas ocupadas" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + colocadas + '">' +
             '<span style="width:' + porcentaje + '%"></span></div>' +
-          '<p class="planilla-progreso-texto">' + colocadas + ' de ' + total + ' colocadas</p>' +
+          '<p class="planilla-progreso-texto">' + colocadas + ' de ' + total + ' casillas ocupadas</p>' +
         '</div>' +
         '<div class="planilla-filas">' +
           htmlFila('Presidenta(o)', casillasDeCargo('presidencia'), 'linea') +
@@ -521,15 +573,20 @@
       y += 6;
 
       estado.casillas.forEach(function (casilla) {
-        var bloque = buscarBloque(casilla.bloque);
+        var bloques = casilla.bloques.map(buscarBloque);
         if (y + 18 > limite) {
           pdf.addPage();
           y = margenSuperior;
           agregarMarcaAgua();
         }
         escribir(casilla.etiqueta, 'bold', 12);
-        escribir(definicionDe(bloque).nombre, 'normal', 11);
-        escribir('Género: ' + (bloque.genero === 'mujer' ? 'Mujer' : 'Hombre'), 'normal', 11);
+        var gruposGAP = bloques.map(function (bloque) {
+          return definicionDe(bloque).nombre;
+        });
+        escribir(bloques.length > 1
+          ? 'Una fórmula cubre: ' + gruposGAP.join(', ')
+          : gruposGAP[0], 'normal', 11);
+        escribir('Género: ' + (bloques[0].genero === 'mujer' ? 'Mujer' : 'Hombre'), 'normal', 11);
         y += 4;
       });
 
@@ -597,8 +654,8 @@
       pintar('[data-casilla="' + casillaId + '"]');
       return;
     }
-    if (casilla.bloque) {
-      seleccionar(casilla.bloque);
+    if (casilla.bloques.length) {
+      seleccionar(casilla.bloques[0]);
       return;
     }
     anunciar('Casilla vacía. Seleccione primero una fórmula del banco.');
@@ -616,12 +673,12 @@
       return;
     }
     ignorarClic = false;
+    var casillaEl = e.target.closest('[data-casilla]');
     var bloqueEl = e.target.closest('[data-bloque]');
-    if (bloqueEl) {
+    if (bloqueEl && !(estado.seleccion && casillaEl)) {
       alternarSeleccion(bloqueEl.getAttribute('data-bloque'));
       return;
     }
-    var casillaEl = e.target.closest('[data-casilla]');
     if (casillaEl) gestionarCasilla(casillaEl.getAttribute('data-casilla'));
   }
 
@@ -643,6 +700,11 @@
     var bloque = buscarBloque(select.getAttribute('data-genero'));
     if (!bloque) return;
     bloque.genero = select.value || null;
+    if (bloque.casilla) {
+      buscarCasilla(bloque.casilla).bloques.forEach(function (id) {
+        buscarBloque(id).genero = bloque.genero;
+      });
+    }
     var etiqueta = bloque.genero
       ? OPCIONES_GENERO.filter(function (o) { return o.valor === bloque.genero; })[0].texto
       : 'pendiente';
@@ -665,7 +727,7 @@
     estado.casillas.forEach(function (c) {
       var el = raiz.querySelector('[data-casilla="' + c.id + '"]');
       if (!el) return;
-      if (c.bloque === bloque.id) el.classList.add('is-origen');
+      if (c.bloques.indexOf(bloque.id) !== -1) el.classList.add('is-origen');
       else if (validarColocacion(bloque, c)) el.classList.add('is-invalida');
       else el.classList.add('is-valida');
     });

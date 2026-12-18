@@ -129,6 +129,18 @@ Formula:
     formulas = 0, si poblacion <= 50,000
     candidaturas = formulas * 2
 
+4.5 Formulas GAP compartidas
+
+- En Ixmiquilpan y Huejutla de Reyes, una misma formula puede cubrir
+  requisitos de distintos grupos de atencion prioritaria y ocupar una sola
+  casilla en la simulacion.
+- La simulacion permite apilar en una casilla formulas correspondientes a
+  GAP diferentes; esas formulas deben corresponder a una misma postulacion y
+  conservar el mismo genero. No se permite duplicar en una casilla dos
+  formulas del mismo GAP.
+- En los demas municipios se conserva la regla general de no contabilizar una
+  candidatura en mas de un GAP.
+
 5. ALCANCE: SOLO AYUNTAMIENTOS
 
 Este documento describe las reglas municipales del simulador. La pantalla

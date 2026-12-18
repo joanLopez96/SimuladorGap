@@ -3459,6 +3459,7 @@ h3 {
 .planilla-casilla.is-ocupada:has(.grupo-indigena) { background: var(--gp-indigena); color: var(--gp-indigena-texto); }
 .planilla-casilla.is-ocupada:has(.grupo-diversidad) { background: var(--gp-diversidad); color: #FFFFFF; }
 .planilla-casilla.is-ocupada:has(.grupo-libre) { background: var(--surface-alt); color: var(--ink); border-color: var(--gp-libre); }
+.planilla-casilla.is-ocupada.is-compartida { background: var(--surface-alt); color: var(--ink); border-color: var(--gp-indigena); }
 
 .planilla-casilla.is-ocupada .planilla-casilla-cargo {
     color: inherit;
@@ -3479,6 +3480,17 @@ h3 {
     padding: 0;
     min-height: 0;
     color: inherit;
+}
+
+.planilla-casilla.is-ocupada.is-compartida .planilla-bloque {
+    border-left: 3px solid var(--gp-color);
+    padding-left: 6px;
+}
+
+.planilla-casilla-compartida {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--muted);
 }
 
 /* Bloques arrastrables del banco: tarjeta con franja del color del grupo (el texto del grupo también se muestra) */
