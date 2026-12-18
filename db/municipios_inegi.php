@@ -1,4 +1,7 @@
 <?php
+require_once __DIR__ . '/cache_helpers.php';
+require_once __DIR__ . '/inegi_config.php';
+
 function normalizarNombreMunicipio($nombre) {
     $nombre = strtr(trim((string) $nombre), [
         'á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n',
@@ -19,7 +22,7 @@ function obtenerMunicipiosInegiHidalgo() {
         $cache = json_decode((string) file_get_contents($cacheFile), true);
         if (validarMunicipiosInegiHidalgo($cache)) {
             $municipiosAnteriores = $cache;
-            if (time() - filemtime($cacheFile) < 86400) {
+            if (time() - filemtime($cacheFile) < CACHE_TTL_CATALOGO_MUNICIPIOS) {
                 $municipios = $cache;
                 return $municipios;
             }
@@ -45,7 +48,7 @@ function obtenerMunicipiosInegiHidalgo() {
     }
 
     $municipios = $municipiosActualizados;
-    if (file_put_contents($cacheFile, json_encode($municipios, JSON_UNESCAPED_UNICODE)) === false) {
+    if (!guardarCacheJson($cacheFile, $municipios)) {
         error_log('No fue posible guardar el catálogo municipal de INEGI en caché.');
     }
 

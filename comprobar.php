@@ -1,5 +1,6 @@
 <?php
     require_once __DIR__ . "/db/inegi_config.php";
+    require_once __DIR__ . "/db/cache_helpers.php";
     require_once __DIR__ . "/db/municipios_inegi.php";
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST'
@@ -483,7 +484,7 @@
         if (is_file($cacheFile)) {
             $cache = json_decode((string) file_get_contents($cacheFile), true);
             $catalogoCache = validarCatalogoDistritosIeeh($cache['results'] ?? null);
-            if ($catalogoCache !== null) {
+            if ($catalogoCache !== null && time() - filemtime($cacheFile) < CACHE_TTL_CATALOGOS_IEEH) {
                 return $catalogoCache;
             }
         }
@@ -506,7 +507,7 @@
         $directorio = dirname($cacheFile);
         if (!is_dir($directorio) && !mkdir($directorio, 0755, true) && !is_dir($directorio)) {
             error_log('No fue posible crear el directorio de caché para el catálogo de distritos del IEEH.');
-        } elseif (file_put_contents($cacheFile, json_encode($payload, JSON_UNESCAPED_UNICODE)) === false) {
+        } elseif (!guardarCacheJson($cacheFile, $payload)) {
             error_log('No fue posible guardar el caché del catálogo de distritos del IEEH.');
         }
 
@@ -519,7 +520,7 @@
         if (is_file($cacheFile)) {
             $cache = json_decode((string) file_get_contents($cacheFile), true);
             $catalogoCache = validarCatalogoMunicipiosIeeh($cache['results'] ?? null);
-            if ($catalogoCache !== null) {
+            if ($catalogoCache !== null && time() - filemtime($cacheFile) < CACHE_TTL_CATALOGOS_IEEH) {
                 return $catalogoCache;
             }
         }
@@ -542,7 +543,7 @@
         $directorio = dirname($cacheFile);
         if (!is_dir($directorio) && !mkdir($directorio, 0755, true) && !is_dir($directorio)) {
             error_log('No fue posible crear el directorio de caché para el catálogo de municipios del IEEH.');
-        } elseif (file_put_contents($cacheFile, json_encode($payload, JSON_UNESCAPED_UNICODE)) === false) {
+        } elseif (!guardarCacheJson($cacheFile, $payload)) {
             error_log('No fue posible guardar el caché del catálogo de municipios del IEEH.');
         }
 
@@ -1022,12 +1023,17 @@
             $contenidoCache = file_get_contents($cacheFile);
             $cached = $contenidoCache === false ? null : json_decode($contenidoCache, true);
             if (is_array($cached) && array_key_exists('valor', $cached)) {
-                if (time() - filemtime($cacheFile) < 86400) {
+                $ttlCache = $cached['valor'] === null
+                    ? CACHE_TTL_INDICADORES_SIN_DATO
+                    : CACHE_TTL_INDICADORES;
+                if (time() - filemtime($cacheFile) < $ttlCache) {
                     $estadoCache = 'vigente';
                     return $cached['valor'];
                 }
-                $valorCacheAnterior = $cached['valor'];
-                $hayCacheAnterior = true;
+                if ($cached['valor'] !== null) {
+                    $valorCacheAnterior = $cached['valor'];
+                    $hayCacheAnterior = true;
+                }
             }
         }
 
@@ -1123,7 +1129,7 @@
         if ($periodo !== null) {
             $cacheData['periodo'] = $periodo;
         }
-        if (file_put_contents($cacheFile, json_encode($cacheData)) === false) {
+        if (!guardarCacheJson($cacheFile, $cacheData)) {
             error_log('No fue posible guardar el indicador de INEGI en caché para el área ' . $areaCode . '.');
             $estadoCache = 'no_guardado';
             return $valor;

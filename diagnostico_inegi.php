@@ -24,7 +24,7 @@ linea($noEscribibles === 0, "archivos .json de cache/ sin permiso de escritura: 
 $f = $cache . '/inegi_1002000001_13.json';
 if (is_file($f)) {
     $edad = time() - filemtime($f);
-    linea($edad < 86400, 'antigüedad del caché estatal: ' . round($edad / 3600, 1) . ' h (más de 24 h obliga a consultar INEGI)');
+    linea($edad < CACHE_TTL_INDICADORES, 'antigüedad del caché estatal: ' . round($edad / 3600, 1) . ' h (más de ' . round(CACHE_TTL_INDICADORES / 86400) . ' días obliga a consultar INEGI)');
 }
 
 linea(INEGI_API_TOKEN !== '' && INEGI_API_TOKEN !== 'TU_TOKEN_AQUI', 'token de INEGI configurado');

@@ -21,6 +21,12 @@ define('Ieeh_API_TOKEN', 'ieeh_12429cbd_1b6d761184484536b8a0133f681ae38376b49e2f
 define('IEEH_API_BASE_URL', 'https://sistemas.ieehidalgo.org.mx/api/v1/distritos-electorales-locales');
 define('IEEH_API_MUNICIPIOS_URL', 'https://sistemas.ieehidalgo.org.mx/api/v1/municipios-ieeh');
 
+// Vigencias de caché compartidas por los módulos de datos.
+define('CACHE_TTL_INDICADORES', 30 * 24 * 60 * 60);
+define('CACHE_TTL_INDICADORES_SIN_DATO', 30 * 60);
+define('CACHE_TTL_CATALOGO_MUNICIPIOS', 7 * 24 * 60 * 60);
+define('CACHE_TTL_CATALOGOS_IEEH', 7 * 24 * 60 * 60);
+define('CACHE_TTL_CATALOGO_API', 7 * 24 * 60 * 60);
 
 ?>
 

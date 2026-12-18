@@ -1,0 +1,85 @@
+Recomendaciones 1 al 4 - Resultado
+==================================
+
+1. Vigencia para los catálogos del IEEH
+Punto solicitado:
+- Aplicar una revisión semanal de 7 días a ieeh_distritos.json e ieeh_municipios.json.
+- Conservar el archivo anterior como respaldo si la API falla.
+
+Procedimiento realizado:
+- Se añadieron constantes centrales de vigencia.
+- Los catálogos IEEH ahora usan caché vigente durante 7 días.
+- Cuando un catálogo vence, se consulta la API y se conserva el catálogo válido anterior si la consulta falla.
+
+Resultado:
+Completado.
+
+2. Respuestas vacías de INEGI
+Punto solicitado:
+- No mantener respuestas sin valor durante 24 horas.
+- Permitir un reintento cercano, con una vigencia corta.
+
+Procedimiento realizado:
+- Las respuestas con valor null se guardan con una vigencia de 30 minutos.
+- Los valores anteriores no nulos siguen utilizándose como respaldo ante fallos.
+- Una entrada anterior con null no se considera respaldo ni bloquea el reintento.
+
+Resultado:
+Completado.
+
+3. Vigencias ajustadas por naturaleza del dato
+Punto solicitado:
+- Indicadores INEGI: 30 días.
+- Catálogo de municipios INEGI: 7 días.
+- Catálogos IEEH: 7 días.
+- Catálogo de la API: igual a su fuente más corta, 7 días.
+- Definir las vigencias como constantes centrales.
+
+Procedimiento realizado:
+- Se añadieron CACHE_TTL_INDICADORES, CACHE_TTL_INDICADORES_SIN_DATO,
+  CACHE_TTL_CATALOGO_MUNICIPIOS, CACHE_TTL_CATALOGOS_IEEH y
+  CACHE_TTL_CATALOGO_API en db/inegi_config.php.
+- Se reemplazaron las vigencias fijas de 86400 donde corresponden.
+- Se actualizó el diagnóstico del caché estatal.
+
+Resultado:
+Completado.
+
+4. Escritura segura de archivos de caché
+Punto solicitado:
+- Escribir primero en un archivo temporal y renombrarlo de forma segura.
+- Compartir una función para los distintos módulos.
+
+Procedimiento realizado:
+- Se creó db/cache_helpers.php con guardarCacheJson().
+- Se aplicó a indicadores INEGI, municipios INEGI, catálogos IEEH y catálogo de la API.
+- La función usa un temporal en el mismo directorio y reemplaza el archivo final al terminar la escritura.
+
+Resultado:
+Completado.
+
+Pruebas ejecutadas
+==================
+- php -l db/inegi_config.php
+- php -l db/cache_helpers.php
+- php -l db/municipios_inegi.php
+- php -l comprobar.php
+- php -l api/municipios.php
+- php -l tests/cache_vigencias.php
+- php tests/cache_vigencias.php
+- php tests/requisito_indigena.php
+- php tests/clasificacion_indigena.php
+- php tests/estructura_cabildo.php
+
+Resultados:
+- Sintaxis PHP correcta en todos los archivos comprobados.
+- Configuración de vigencias y escritura segura correctas.
+- 84 cuotas indígenas correctas.
+- 84 clasificaciones indígenas correctas.
+- 6 integraciones de cabildo correctas.
+
+Mensaje de commit
+=================
+Mejora vigencias y escritura segura de caché
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>

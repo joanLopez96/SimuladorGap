@@ -2,6 +2,7 @@
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/../comprobar.php';
+require_once __DIR__ . '/../db/cache_helpers.php';
 
 function responderApi($codigo, $datos) {
     http_response_code($codigo);
@@ -60,7 +61,7 @@ function construirCatalogoMunicipiosApi() {
 }
 
 /**
- * Usa el catálogo guardado si tiene menos de 24 horas. Si no, lo reconstruye.
+ * Usa el catálogo guardado durante el TTL definido. Si no, lo reconstruye.
  * Si la reconstrucción falla, responde con la última versión guardada.
  */
 function obtenerCatalogoMunicipiosApi() {
@@ -68,7 +69,7 @@ function obtenerCatalogoMunicipiosApi() {
     $guardado = is_file($archivo) ? json_decode((string) file_get_contents($archivo), true) : null;
     $guardadoValido = is_array($guardado) && isset($guardado['municipios']);
 
-    if ($guardadoValido && time() - filemtime($archivo) < 86400) {
+    if ($guardadoValido && time() - filemtime($archivo) < CACHE_TTL_CATALOGO_API) {
         return $guardado['municipios'];
     }
 
@@ -77,10 +78,11 @@ function obtenerCatalogoMunicipiosApi() {
         if (!is_dir(dirname($archivo))) {
             mkdir(dirname($archivo), 0755, true);
         }
-        file_put_contents($archivo, json_encode(
+        if (!guardarCacheJson($archivo,
             ['generado_en' => date('c'), 'municipios' => $registros],
-            JSON_UNESCAPED_UNICODE
-        ), LOCK_EX);
+        )) {
+            error_log('No fue posible guardar el catálogo completo de la API municipal.');
+        }
         return $registros;
     }
 
