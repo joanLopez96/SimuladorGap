@@ -32,6 +32,25 @@ Notas de seguridad
 - Los tokens reales ya no permanecen en los archivos PHP versionados.
 - El historial anterior puede contener los tokens previos; deben renovarse en INEGI y el IEEH.
 
+Puntos 6 al 8 - Resultado
+=========================
+
+Punto solicitado:
+- El navegador debe comprobar primero si la precarga completa ya está vigente.
+- No ejecutar peticiones innecesarias cuando la caché esté lista.
+- Precargar todos los indicadores municipales mediante la precarga existente.
+- No implementar tarea programada; el trabajo se realiza por precarga.
+
+Procedimiento realizado:
+- Se añadió la consulta estado_precarga_cache.
+- La consulta verifica catálogo municipal, catálogos IEEH e indicadores vigentes.
+- La precarga del navegador inicia solo cuando falta algún dato vigente.
+- Cada lote incluye población, hombres, mujeres, población indígena, adulta y combinación joven.
+- La precarga mantiene lotes de tres municipios para evitar bloquear una sola solicitud.
+
+Resultado:
+Completado sin tarea programada.
+
 3. Vigencias ajustadas por naturaleza del dato
 Punto solicitado:
 - Indicadores INEGI: 30 días.
@@ -91,6 +110,7 @@ Pruebas ejecutadas
 - php -l tests/cache_vigencias.php
 - php tests/cache_vigencias.php
 - php tests/cache_resumen.php
+- php tests/precarga_cache.php
 - php tests/secretos.php
 - php tests/requisito_indigena.php
 - php tests/clasificacion_indigena.php
@@ -98,6 +118,7 @@ Pruebas ejecutadas
 
 Resultados:
 - Sintaxis PHP correcta en todos los archivos comprobados.
+- Estado previo y precarga completa de indicadores correctos.
 - Configuración de vigencias y escritura segura correctas.
 - 84 cuotas indígenas correctas.
 - 84 clasificaciones indígenas correctas.

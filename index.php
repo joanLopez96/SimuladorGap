@@ -389,7 +389,15 @@
           });
       }
 
-      precargarCacheMunicipal(0);
+      $.post(ajaxUrl, { consulta: 'estado_precarga_cache' })
+        .done(function (respuesta) {
+          if (!respuesta.todo_vigente) {
+            precargarCacheMunicipal(0);
+          }
+        })
+        .fail(function () {
+          precargarCacheMunicipal(0);
+        });
 
       var tokenSettingsDialog = document.getElementById('tokenSettingsDialog');
       var adminUsernameInput = document.getElementById('adminUsername');

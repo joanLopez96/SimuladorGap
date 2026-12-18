@@ -3,6 +3,74 @@
     require_once __DIR__ . "/db/cache_helpers.php";
     require_once __DIR__ . "/db/municipios_inegi.php";
 
+    function cacheIndicadorVigente($indicador, $areaCode, $todosLosAmbitos = false) {
+        $indicadores = array_values(array_filter(array_map('trim', explode(',', (string) $indicador))));
+        if (empty($indicadores)) {
+            return false;
+        }
+        $cacheIndicator = count($indicadores) > 1
+            ? implode('_', $indicadores) . '_sum'
+            : $indicadores[0];
+        $cacheSuffix = $todosLosAmbitos ? '_all' : '';
+        $cacheFile = __DIR__ . '/cache/inegi_' . $cacheIndicator . '_' . $areaCode . $cacheSuffix . '.json';
+        if (!is_file($cacheFile)) {
+            return false;
+        }
+        $cached = json_decode((string) file_get_contents($cacheFile), true);
+        if (!is_array($cached) || !array_key_exists('valor', $cached) || $cached['valor'] === null) {
+            $ttl = CACHE_TTL_INDICADORES_SIN_DATO;
+        } else {
+            $ttl = CACHE_TTL_INDICADORES;
+        }
+        return time() - filemtime($cacheFile) < $ttl;
+    }
+
+    function verificarPreCargaCompleta() {
+        $catalogoMunicipios = obtenerMunicipiosInegiHidalgo();
+        if (count($catalogoMunicipios) !== 84) {
+            return false;
+        }
+        $catalogos = [
+            __DIR__ . '/cache/municipios_inegi_hidalgo.json' => CACHE_TTL_CATALOGO_MUNICIPIOS,
+            __DIR__ . '/cache/ieeh_distritos.json' => CACHE_TTL_CATALOGOS_IEEH,
+            __DIR__ . '/cache/ieeh_municipios.json' => CACHE_TTL_CATALOGOS_IEEH
+        ];
+        foreach ($catalogos as $archivo => $ttl) {
+            if (!is_file($archivo) || time() - filemtime($archivo) >= $ttl) {
+                return false;
+            }
+        }
+        $indicadores = [
+            INEGI_INDICADOR_POBLACION,
+            INEGI_INDICADOR_POBLACION_hombres,
+            INEGI_INDICADOR_POBLACION_mujeres,
+            INEGI_INDICADOR_INDIGENA,
+            INEGI_INDICADOR_POBLACION_ADULTA,
+            INEGI_INDICADOR_POBLACION_JOVEN
+        ];
+        if (!cacheIndicadorVigente(INEGI_INDICADOR_POBLACION, INEGI_ESTADO)) {
+            return false;
+        }
+        foreach ($catalogoMunicipios as $municipio) {
+            foreach ($indicadores as $indicador) {
+                if (!cacheIndicadorVigente($indicador, $municipio['clave'])) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST'
+        && ($_POST['consulta'] ?? '') === 'estado_precarga_cache') {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['todo_vigente' => verificarPreCargaCompleta()], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    obtenerCatalogoDistritosIeeh();
+    obtenerCatalogoMunicipiosIeeh();
+
     if ($_SERVER['REQUEST_METHOD'] === 'POST'
         && ($_POST['consulta'] ?? '') === 'precargar_cache_municipal') {
         header('Content-Type: application/json; charset=utf-8');
@@ -36,11 +104,21 @@
 
         $tamanoLote = 3;
         $municipiosLote = array_slice($catalogoMunicipios, $inicio, $tamanoLote);
+        $indicadores = [
+            INEGI_INDICADOR_POBLACION,
+            INEGI_INDICADOR_POBLACION_hombres,
+            INEGI_INDICADOR_POBLACION_mujeres,
+            INEGI_INDICADOR_INDIGENA,
+            INEGI_INDICADOR_POBLACION_ADULTA,
+            INEGI_INDICADOR_POBLACION_JOVEN
+        ];
         foreach ($municipiosLote as $municipio) {
-            $estadoCache = null;
-            obtenerIndicadorInegi(INEGI_INDICADOR_POBLACION, $municipio['clave'], false, $estadoCache);
-            if (in_array($estadoCache, ['obsoleto', 'error', 'no_guardado'], true)) {
-                $advertencias[] = $municipio['clave'] . ': ' . $estadoCache;
+            foreach ($indicadores as $indicador) {
+                $estadoCache = null;
+                obtenerIndicadorInegi($indicador, $municipio['clave'], false, $estadoCache);
+                if (in_array($estadoCache, ['obsoleto', 'error', 'no_guardado', 'sin_dato'], true)) {
+                    $advertencias[] = $municipio['clave'] . ':' . $indicador . ':' . $estadoCache;
+                }
             }
         }
 
