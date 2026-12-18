@@ -27,6 +27,11 @@ Procedimiento realizado:
 Resultado:
 Completado.
 
+Notas de seguridad
+==================
+- Los tokens reales ya no permanecen en los archivos PHP versionados.
+- El historial anterior puede contener los tokens previos; deben renovarse en INEGI y el IEEH.
+
 3. Vigencias ajustadas por naturaleza del dato
 Punto solicitado:
 - Indicadores INEGI: 30 días.
@@ -67,6 +72,7 @@ Pruebas ejecutadas
 - php -l api/municipios.php
 - php -l tests/cache_vigencias.php
 - php tests/cache_vigencias.php
+- php tests/secretos.php
 - php tests/requisito_indigena.php
 - php tests/clasificacion_indigena.php
 - php tests/estructura_cabildo.php
@@ -83,3 +89,32 @@ Mensaje de commit
 Mejora vigencias y escritura segura de caché
 
 Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+Puntos 9 y 10 - Resultado
+=========================
+
+9. Caché fuera de Git
+Punto solicitado:
+- Evitar rastrear los JSON generados de cache/.
+
+Procedimiento realizado:
+- Se creó .gitignore con cache/*.json.
+- Se retiraron los archivos JSON actuales del índice de Git sin borrarlos del directorio local.
+
+Resultado:
+Completado.
+
+10. Tokens fuera del repositorio
+Punto solicitado:
+- Separar los tokens de INEGI e IEEH del código versionado.
+- Dejar una plantilla de configuración sin valores reales.
+
+Procedimiento realizado:
+- Se añadió db/secretos.example.php con nombres de configuración.
+- Se creó db/secretos.php como archivo local ignorado por Git.
+- INEGI_API_TOKEN e Ieeh_API_TOKEN ahora aceptan variables de entorno y usan secretos locales como respaldo.
+- La sección de configuración actualiza el token de INEGI en el archivo local protegido.
+- db/api_config.php también quedó excluido del repositorio.
+
+Resultado:
+Completado.
+

@@ -105,29 +105,21 @@ if (!is_array($datos) || !is_numeric($valor)) {
     responder(422, false, 'INEGI no devolvió datos con este token. Verifica que sea correcto.');
 }
 
-$archivo = __DIR__ . '/inegi_config.php';
-$fp = fopen($archivo, 'r+');
-if ($fp === false || !flock($fp, LOCK_EX)) {
-    responder(500, false, 'No se pudo abrir la configuración.');
+$archivo = __DIR__ . '/secretos.php';
+$secretos = is_file($archivo) ? require $archivo : [];
+if (!is_array($secretos)) {
+    $secretos = [];
 }
+$secretos['inegi_token'] = $token;
 
-$contenido = stream_get_contents($fp);
-$patron = "/(define\(\s*'INEGI_API_TOKEN'\s*,\s*)'[^']*'(\s*\))/";
-$nuevo = preg_replace($patron, '${1}' . "'" . $token . "'" . '${2}', $contenido, 1, $reemplazos);
-if ($nuevo === null || $reemplazos !== 1) {
-    flock($fp, LOCK_UN);
-    fclose($fp);
-    responder(500, false, 'No se encontró la constante del token en la configuración.');
-}
-
-rewind($fp);
-ftruncate($fp, 0);
-$escrito = fwrite($fp, $nuevo);
-fflush($fp);
-flock($fp, LOCK_UN);
-fclose($fp);
-
-if ($escrito === false) {
+$contenido = "<?php\n\nreturn " . var_export($secretos, true) . ";\n";
+$temporal = tempnam(__DIR__, '.secretos-');
+if ($temporal === false
+    || @file_put_contents($temporal, $contenido, LOCK_EX) === false
+    || !@rename($temporal, $archivo)) {
+    if ($temporal !== false) {
+        @unlink($temporal);
+    }
     responder(500, false, 'No se pudo guardar el token.');
 }
 

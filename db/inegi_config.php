@@ -1,8 +1,11 @@
 <?php
 // Configuración para la API de Indicadores del INEGI
-define('INEGI_API_TOKEN', 'ff99c513-a7dc-a1e2-0fff-ade1a13d9527');
-//9cc747db-8f77-7e30-1c78-91484a93ee39
-//ff99c513-a7dc-a1e2-0fff-ade1a13d9527
+$inegiToken = getenv('INEGI_API_TOKEN');
+$secretos = is_file(__DIR__ . '/secretos.php') ? require __DIR__ . '/secretos.php' : [];
+$inegiToken = $inegiToken !== false && trim((string) $inegiToken) !== ''
+    ? (string) $inegiToken
+    : (string) ($secretos['inegi_token'] ?? '');
+define('INEGI_API_TOKEN', $inegiToken);
 
 // Verifica las Consultas del INEGI si tu cuenta usa otro catálogo.
 define('INEGI_INDICADOR_POBLACION', '1002000001');
@@ -17,7 +20,11 @@ define('INEGI_ESTADO', '13');
 
 
 // Configuración para la API de Indicadores del IEEH
-define('Ieeh_API_TOKEN', 'ieeh_12429cbd_1b6d761184484536b8a0133f681ae38376b49e2f9a42bc73');
+$ieehToken = getenv('IEEH_API_TOKEN');
+$ieehToken = $ieehToken !== false && trim((string) $ieehToken) !== ''
+    ? (string) $ieehToken
+    : (string) ($secretos['ieeh_token'] ?? '');
+define('Ieeh_API_TOKEN', $ieehToken);
 define('IEEH_API_BASE_URL', 'https://sistemas.ieehidalgo.org.mx/api/v1/distritos-electorales-locales');
 define('IEEH_API_MUNICIPIOS_URL', 'https://sistemas.ieehidalgo.org.mx/api/v1/municipios-ieeh');
 

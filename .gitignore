@@ -1,0 +1,3 @@
+cache/*.json
+db/secretos.php
+db/api_config.php
