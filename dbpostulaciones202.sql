@@ -16,15 +16,6 @@ USE `dbpostulaciones2023`;
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
-SET @MYSQLDUMP_TEMP_LOG_BIN = @@SESSION.SQL_LOG_BIN;
-SET @@SESSION.SQL_LOG_BIN= 0;
-
---
--- GTID state at the beginning of the backup 
---
-
-SET @@GLOBAL.GTID_PURGED=/*!80000 '+'*/ '417affed-95b4-11f1-93c4-745d22cd37d9:1-733';
-
 --
 -- Table structure for table `admin`
 --
@@ -48,7 +39,7 @@ CREATE TABLE `admin` (
 
 LOCK TABLES `admin` WRITE;
 /*!40000 ALTER TABLE `admin` DISABLE KEYS */;
-INSERT INTO `admin` VALUES (1,'admin','Admin','$2y$12$8eSGsZdiYqX515gu2Xedju7io4ysf.TtuS/Ik8U1xdLzsmEEVHBPq');
+INSERT INTO `admin` VALUES (1,'gapadmin','Administrador','$2y$12$fx1Jq.ImwzeD/fYOeYzwE.8ZjetsXkskpJnWvcgMoLZLtRTYMZ4du');
 /*!40000 ALTER TABLE `admin` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -183,7 +174,6 @@ UNLOCK TABLES;
 --
 -- Dumping routines for database 'dbpostulaciones2023'
 --
-SET @@SESSION.SQL_LOG_BIN = @MYSQLDUMP_TEMP_LOG_BIN;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;

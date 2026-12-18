@@ -77,13 +77,18 @@
       <p class="token-settings-description">Inicia sesión como administrador y elige una de las acciones. Cada sección se guarda por separado.</p>
 
       <div class="token-settings-section" id="adminSection">
-        <span class="token-settings-eyebrow">Acceso de administrador</span>
-        <label class="token-settings-label" for="adminUsername">Usuario administrador</label>
-        <input class="token-settings-input" id="adminUsername" type="text" autocomplete="username">
-        <label class="token-settings-label" for="adminPassword">Contraseña</label>
-        <input class="token-settings-input" id="adminPassword" type="password" autocomplete="current-password">
-        <div class="token-settings-actions" id="verificarAdminActions">
-          <button class="token-settings-save" id="verificarAdmin" type="button">Verificar acceso</button>
+        <span class="token-settings-eyebrow" id="adminSectionEyebrow">Acceso de administrador</span>
+        <div id="adminLoginFields">
+          <label class="token-settings-label" for="adminUsername">Usuario administrador</label>
+          <input class="token-settings-input" id="adminUsername" type="text" autocomplete="username">
+          <label class="token-settings-label" for="adminPassword">Contraseña</label>
+          <input class="token-settings-input" id="adminPassword" type="password" autocomplete="current-password">
+          <div class="token-settings-actions" id="verificarAdminActions">
+            <button class="token-settings-save" id="verificarAdmin" type="button">Verificar acceso</button>
+          </div>
+        </div>
+        <div class="token-settings-actions" id="adminVerifiedActions" hidden>
+          <button class="token-settings-cancel" id="cerrarConfiguracion" type="button">Cerrar ventana</button>
         </div>
         <p class="token-settings-status" id="adminStatus" role="status" aria-live="polite" hidden></p>
       </div>
@@ -99,7 +104,7 @@
         <p class="token-settings-status" id="inegiStatus" role="status" aria-live="polite" hidden></p>
       </section>
 
-      <section class="token-settings-section" id="apiSection" aria-labelledby="apiSectionTitle">
+      <section class="token-settings-section" id="apiSection" aria-labelledby="apiSectionTitle" hidden>
         <h3 id="apiSectionTitle">API de municipios</h3>
         <p class="token-settings-description">Genera una clave para que otra aplicación consulte los municipios. Generar una clave nueva invalida la anterior.</p>
         <label class="token-settings-label" for="apiEndpointUrl">Endpoint</label>
@@ -402,11 +407,15 @@
       var tokenSettingsDialog = document.getElementById('tokenSettingsDialog');
       var adminUsernameInput = document.getElementById('adminUsername');
       var adminPasswordInput = document.getElementById('adminPassword');
+      var adminLoginFields = document.getElementById('adminLoginFields');
       var verificarAdminActions = document.getElementById('verificarAdminActions');
+      var adminVerifiedActions = document.getElementById('adminVerifiedActions');
+      var adminSectionEyebrow = document.getElementById('adminSectionEyebrow');
       var adminStatus = document.getElementById('adminStatus');
       var inegiSection = document.getElementById('inegiSection');
       var tokenSettingsInput = document.getElementById('newInegiToken');
       var inegiStatus = document.getElementById('inegiStatus');
+      var apiSection = document.getElementById('apiSection');
       var apiStatus = document.getElementById('apiStatus');
       var apiKeyResult = document.getElementById('apiKeyResult');
       var apiKeyValueInput = document.getElementById('apiKeyValue');
@@ -435,8 +444,11 @@
       function mostrarSecciones(verificado) {
         adminUsernameInput.readOnly = verificado;
         adminPasswordInput.readOnly = verificado;
-        verificarAdminActions.hidden = verificado;
+        adminLoginFields.hidden = verificado;
+        adminVerifiedActions.hidden = !verificado;
+        adminSectionEyebrow.textContent = verificado ? 'Acceso verificado' : 'Acceso de administrador';
         inegiSection.hidden = !verificado;
+        apiSection.hidden = !verificado;
         cacheSection.hidden = !verificado;
       }
 
@@ -461,6 +473,10 @@
       tokenSettingsDialog.addEventListener('close', limpiarConfiguracion);
 
       $('#closeTokenSettings, #cancelTokenSettings').on('click', function () {
+        tokenSettingsDialog.close();
+      });
+
+      $('#cerrarConfiguracion').on('click', function () {
         tokenSettingsDialog.close();
       });
 
@@ -565,7 +581,7 @@
       $('#generarApiKey').on('click', function () {
         var boton = this;
         boton.disabled = true;
-        $.post('db/generar_api_key.php')
+        $.post('db/generar_api_key.php', credencialesAdmin())
           .done(function (response) {
             apiKeyValueInput.value = response.clave;
             apiKeyResult.hidden = false;

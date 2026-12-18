@@ -1,7 +1,7 @@
 <?php
 	$db_host = '127.0.0.1';
 	$db_user = 'root';
-	$db_password = '21011765p';
+	$db_password = 'joanpc';
 	$db_name = 'dbpostulaciones2023';
 	$db_port = 3306;
 
