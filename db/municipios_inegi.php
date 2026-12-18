@@ -10,7 +10,7 @@ function normalizarNombreMunicipio($nombre) {
     return preg_replace('/[^A-Z0-9]/', '', strtoupper($nombre));
 }
 
-function obtenerMunicipiosInegiHidalgo() {
+function obtenerMunicipiosInegiHidalgo($forzar = false) {
     static $municipios = null;
     if ($municipios !== null) {
         return $municipios;
@@ -22,7 +22,7 @@ function obtenerMunicipiosInegiHidalgo() {
         $cache = json_decode((string) file_get_contents($cacheFile), true);
         if (validarMunicipiosInegiHidalgo($cache)) {
             $municipiosAnteriores = $cache;
-            if (time() - filemtime($cacheFile) < CACHE_TTL_CATALOGO_MUNICIPIOS) {
+            if (!$forzar && time() - filemtime($cacheFile) < CACHE_TTL_CATALOGO_MUNICIPIOS) {
                 $municipios = $cache;
                 return $municipios;
             }

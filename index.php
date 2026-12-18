@@ -117,6 +117,17 @@
         <p class="token-settings-status" id="apiStatus" role="status" aria-live="polite" hidden></p>
       </section>
 
+      <section class="token-settings-section" id="cacheSection" aria-labelledby="cacheSectionTitle" hidden>
+        <h3 id="cacheSectionTitle">Caché de datos</h3>
+        <p class="token-settings-description">Actualiza las fuentes o consulta cuántos archivos están vigentes y obsoletos.</p>
+        <div id="cacheSummary" class="token-settings-description" aria-live="polite">Consultando resumen...</div>
+        <div class="token-settings-actions">
+          <button class="token-settings-save" id="actualizarCatalogos" type="button">Actualizar catálogos</button>
+          <button class="token-settings-save" id="actualizarCacheCompleto" type="button">Actualizar todo</button>
+        </div>
+        <p class="token-settings-status" id="cacheStatus" role="status" aria-live="polite" hidden></p>
+      </section>
+
       <div class="token-settings-actions">
         <button class="token-settings-cancel" id="cancelTokenSettings" type="button">Cerrar</button>
       </div>
@@ -392,6 +403,9 @@
       var apiKeyResult = document.getElementById('apiKeyResult');
       var apiKeyValueInput = document.getElementById('apiKeyValue');
       var apiEndpointInput = document.getElementById('apiEndpointUrl');
+      var cacheSection = document.getElementById('cacheSection');
+      var cacheSummary = document.getElementById('cacheSummary');
+      var cacheStatus = document.getElementById('cacheStatus');
       apiEndpointInput.value = new URL('api/municipios.php', window.location.href).href;
 
       function credencialesAdmin() {
@@ -415,6 +429,7 @@
         adminPasswordInput.readOnly = verificado;
         verificarAdminActions.hidden = verificado;
         inegiSection.hidden = !verificado;
+        cacheSection.hidden = !verificado;
       }
 
       function limpiarConfiguracion() {
@@ -426,6 +441,7 @@
         adminStatus.hidden = true;
         inegiStatus.hidden = true;
         apiStatus.hidden = true;
+        cacheStatus.hidden = true;
         mostrarSecciones(false);
       }
 
@@ -451,6 +467,7 @@
           .done(function (response) {
             mostrarSecciones(true);
             adminStatus.hidden = true;
+            consultarResumenCache();
             tokenSettingsInput.focus();
           })
           .fail(function (xhr) {
@@ -459,6 +476,59 @@
           .always(function () {
             boton.disabled = false;
           });
+      });
+
+      function renderizarResumenCache(resumen) {
+        if (!resumen) {
+          cacheSummary.textContent = 'No fue posible obtener el resumen.';
+          return;
+        }
+        var ultima = resumen.ultima_actualizacion
+          ? new Date(resumen.ultima_actualizacion).toLocaleString('es-MX')
+          : 'Sin actualización registrada';
+        cacheSummary.textContent =
+          resumen.archivos + ' archivos: ' +
+          resumen.vigentes + ' vigentes, ' +
+          resumen.obsoletos + ' obsoletos. ' +
+          'Última actualización: ' + ultima + '.';
+      }
+
+      function consultarResumenCache() {
+        cacheSummary.textContent = 'Consultando resumen...';
+        $.post('db/actualizar_cache.php', $.extend(credencialesAdmin(), { modo: 'resumen' }))
+          .done(function (response) {
+            renderizarResumenCache(response.resumen);
+          })
+          .fail(function (xhr) {
+            cacheSummary.textContent = mensajeDeError(xhr, 'No fue posible consultar el resumen del caché.');
+          });
+      }
+
+      function actualizarCache(modo, boton) {
+        boton.disabled = true;
+        mostrarEstado(cacheStatus, 'Actualizando caché...');
+        $.post('db/actualizar_cache.php', $.extend(credencialesAdmin(), { modo: modo }))
+          .done(function (response) {
+            renderizarResumenCache(response.resumen);
+            var advertencias = response.errores && response.errores.length
+              ? ' Advertencias: ' + response.errores.length + '.'
+              : '';
+            mostrarEstado(cacheStatus, response.mensaje + advertencias);
+          })
+          .fail(function (xhr) {
+            mostrarEstado(cacheStatus, mensajeDeError(xhr, 'No fue posible actualizar el caché.'));
+          })
+          .always(function () {
+            boton.disabled = false;
+          });
+      }
+
+      $('#actualizarCatalogos').on('click', function () {
+        actualizarCache('catalogos', this);
+      });
+
+      $('#actualizarCacheCompleto').on('click', function () {
+        actualizarCache('todos', this);
       });
 
       $('#guardarInegiToken').on('click', function () {

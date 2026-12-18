@@ -478,13 +478,13 @@
         return $resultados;
     }
 
-    function obtenerCatalogoDistritosIeeh() {
+    function obtenerCatalogoDistritosIeeh($forzar = false) {
         $cacheFile = __DIR__ . '/cache/ieeh_distritos.json';
         $catalogoCache = null;
         if (is_file($cacheFile)) {
             $cache = json_decode((string) file_get_contents($cacheFile), true);
             $catalogoCache = validarCatalogoDistritosIeeh($cache['results'] ?? null);
-            if ($catalogoCache !== null && time() - filemtime($cacheFile) < CACHE_TTL_CATALOGOS_IEEH) {
+            if (!$forzar && $catalogoCache !== null && time() - filemtime($cacheFile) < CACHE_TTL_CATALOGOS_IEEH) {
                 return $catalogoCache;
             }
         }
@@ -514,13 +514,13 @@
         return $catalogo;
     }
 
-    function obtenerCatalogoMunicipiosIeeh() {
+    function obtenerCatalogoMunicipiosIeeh($forzar = false) {
         $cacheFile = __DIR__ . '/cache/ieeh_municipios.json';
         $catalogoCache = null;
         if (is_file($cacheFile)) {
             $cache = json_decode((string) file_get_contents($cacheFile), true);
             $catalogoCache = validarCatalogoMunicipiosIeeh($cache['results'] ?? null);
-            if ($catalogoCache !== null && time() - filemtime($cacheFile) < CACHE_TTL_CATALOGOS_IEEH) {
+            if (!$forzar && $catalogoCache !== null && time() - filemtime($cacheFile) < CACHE_TTL_CATALOGOS_IEEH) {
                 return $catalogoCache;
             }
         }
@@ -998,7 +998,7 @@
      * Obtiene el valor más reciente de un indicador, usando el caché vigente
      * y conservando el último valor disponible si INEGI no responde.
      */
-    function obtenerIndicadorInegi($indicador, $areaCode, $todosLosAmbitos = false, &$estadoCache = null) {
+    function obtenerIndicadorInegi($indicador, $areaCode, $todosLosAmbitos = false, &$estadoCache = null, $forzar = false) {
         $estadoCache = 'error';
         $indicadores = array_values(array_filter(array_map('trim', explode(',', (string) $indicador))));
         if (empty($indicadores)) {
@@ -1026,7 +1026,7 @@
                 $ttlCache = $cached['valor'] === null
                     ? CACHE_TTL_INDICADORES_SIN_DATO
                     : CACHE_TTL_INDICADORES;
-                if (time() - filemtime($cacheFile) < $ttlCache) {
+                if (!$forzar && time() - filemtime($cacheFile) < $ttlCache) {
                     $estadoCache = 'vigente';
                     return $cached['valor'];
                 }

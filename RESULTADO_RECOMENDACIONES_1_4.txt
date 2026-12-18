@@ -1,5 +1,5 @@
-Recomendaciones 1 al 4 - Resultado
-==================================
+Recomendaciones implementadas - Resultado
+=========================================
 
 1. Vigencia para los catálogos del IEEH
 Punto solicitado:
@@ -50,6 +50,24 @@ Procedimiento realizado:
 Resultado:
 Completado.
 
+Punto 5 - Resultado
+===================
+
+Punto solicitado:
+- Agregar controles en Configuración para actualizar todos los datos o solo catálogos.
+- Mostrar cantidad de archivos vigentes y obsoletos.
+- Mostrar la fecha de la última actualización.
+
+Procedimiento realizado:
+- Se agregó una sección "Caché de datos" al panel de administración.
+- Se añadió db/actualizar_cache.php con autenticación de administrador.
+- Se implementaron modos: resumen, catalogos y todos.
+- Se creó db/cache_status.php para contar archivos vigentes y obsoletos.
+- Las opciones permiten actualizar catálogos y todos los indicadores municipales.
+
+Resultado:
+Completado.
+
 4. Escritura segura de archivos de caché
 Punto solicitado:
 - Escribir primero en un archivo temporal y renombrarlo de forma segura.
@@ -72,6 +90,7 @@ Pruebas ejecutadas
 - php -l api/municipios.php
 - php -l tests/cache_vigencias.php
 - php tests/cache_vigencias.php
+- php tests/cache_resumen.php
 - php tests/secretos.php
 - php tests/requisito_indigena.php
 - php tests/clasificacion_indigena.php
