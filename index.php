@@ -107,6 +107,7 @@
       <section class="token-settings-section" id="apiSection" aria-labelledby="apiSectionTitle" hidden>
         <h3 id="apiSectionTitle">API de municipios</h3>
         <p class="token-settings-description">Genera una clave para que otra aplicación consulte los municipios. Generar una clave nueva invalida la anterior.</p>
+        <p><a href="api/documentacion.html" target="_blank" rel="noopener noreferrer">Ver documentación de la API</a></p>
         <label class="token-settings-label" for="apiEndpointUrl">Endpoint</label>
         <input class="token-settings-input" id="apiEndpointUrl" type="text" readonly>
         <div id="apiKeyResult" hidden>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Documentación de la API de municipios del Simulador GAP del IEEH.">
+  <title>Documentación | API de municipios</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      color: #26384e;
+      background: #f3f4f5;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 40px 20px;
+      line-height: 1.65;
+    }
+
+    main {
+      width: min(1200px, 100%);
+      margin: 0 auto;
+      padding: clamp(24px, 5vw, 48px);
+      border: 1px solid #dce4e9;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 8px 28px rgba(38, 56, 78, .08);
+    }
+
+    h1, h2 { line-height: 1.25; }
+    h1 { margin-top: 0; font-size: clamp(28px, 5vw, 38px); }
+    h2 { margin-top: 36px; font-size: 22px; }
+    h3 { margin-top: 24px; font-size: 17px; }
+    p, li { color: #575e68; }
+    a { color: #1c5c85; }
+
+    code, pre {
+      font-family: Consolas, "Courier New", monospace;
+    }
+
+    code {
+      overflow-wrap: anywhere;
+      color: #26384e;
+    }
+
+    pre code { color: inherit; }
+
+    pre {
+      overflow-x: auto;
+      padding: 16px;
+      border-radius: 8px;
+      color: #f7f9fa;
+      background: #26384e;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .notice {
+      padding: 14px 18px;
+      border-left: 4px solid #1c5c85;
+      border-radius: 4px;
+      background: #f2f7fa;
+    }
+
+    .back-link {
+      display: inline-block;
+      margin-bottom: 24px;
+      font-weight: 700;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #dce4e9;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th { color: #26384e; }
+
+    @media (max-width: 600px) {
+      body { padding: 16px 10px; }
+      main { padding: 22px 18px; }
+      table { font-size: 14px; }
+      th, td { padding: 8px 6px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back-link" href="../index.php">← Volver al simulador</a>
+    <h1>API de municipios</h1>
+    <p>La API permite consultar información municipal del estado de Hidalgo, como la integración de planillas y las acciones afirmativas.</p>
+
+    <h2>Autenticación</h2>
+    <p>Todas las solicitudes deben incluir la clave de API en el encabezado HTTP <code>X-API-Key</code>. Puedes generar una clave desde Configuración &gt; API de municipios en el simulador; al generar una nueva, la anterior deja de funcionar.</p>
+    <pre><code>X-API-Key: TU_CLAVE_DE_API</code></pre>
+    <p class="notice">No compartas la clave públicamente ni la incluyas en aplicaciones de navegador. Para producción, usa HTTPS y guarda la clave en el servidor o en un gestor de secretos.</p>
+
+    <h2>Endpoint</h2>
+    <pre><code>GET https://TU_DOMINIO/api/municipios.php</code></pre>
+    <p>El endpoint es de solo lectura y responde en formato JSON. Sustituye <code>TU_DOMINIO</code> por el dominio donde está instalado el simulador.</p>
+
+    <h2>Consultas disponibles</h2>
+    <h3>Todos los municipios</h3>
+    <p>Sin parámetros, devuelve una lista de los 84 municipios cuando el catálogo está disponible.</p>
+    <pre><code>GET /api/municipios.php</code></pre>
+
+    <h3>Ficha de un municipio</h3>
+    <p>Envía el parámetro <code>municipio</code> con la clave geoestadística de cinco dígitos. Para Hidalgo comienza con <code>13</code>; por ejemplo, <code>13001</code>.</p>
+    <pre><code>GET /api/municipios.php?municipio=13001</code></pre>
+    <p>La respuesta incluye la clave, el nombre, la estructura de la planilla y las acciones afirmativas del municipio.</p>
+
+    <h3>Catálogo completo y filtros</h3>
+    <p>Usa <code>catalogo=completo</code> para recibir el catálogo en un objeto con <code>total</code> y <code>municipios</code>. Puedes agregar uno o ambos filtros:</p>
+    <table>
+      <thead>
+        <tr><th>Parámetro</th><th>Valores permitidos</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>categoria_indigena</code></td>
+          <td><code>Municipio indígena</code>, <code>Con representación indígena</code>, <code>Sin representación indígena</code></td>
+        </tr>
+        <tr>
+          <td><code>diversidad</code></td>
+          <td><code>obligatoria</code>, <code>sin_obligacion</code>, <code>pendiente</code></td>
+        </tr>
+      </tbody>
+    </table>
+    <pre><code>GET /api/municipios.php?catalogo=completo&amp;diversidad=obligatoria
+GET /api/municipios.php?catalogo=completo&amp;categoria_indigena=Municipio%20ind%C3%ADgena</code></pre>
+
+    <h2>Ejemplo de solicitud</h2>
+    <pre><code>curl -H "X-API-Key: TU_CLAVE_DE_API" \
+  "https://TU_DOMINIO/api/municipios.php?municipio=13001"</code></pre>
+
+    <h2>Formato de respuesta</h2>
+    <p>Las consultas de lista entregan <code>total</code> y <code>municipios</code>. Cada ficha de municipio tiene esta estructura general:</p>
+    <pre><code>{
+  "clave": "13001",
+  "nombre": "Nombre del municipio",
+  "planilla": {
+    "presidencia": 1,
+    "sindicatura": 1,
+    "regidurias": 5,
+    "regidurias_mr": 4,
+    "regidurias_rp": 1,
+    "total": 7
+  },
+  "acciones_afirmativas": {
+    "personas_con_discapacidad": 1,
+    "personas_jovenes": 1,
+    "diversidad_sexual_y_genero": "obligatoria",
+    "personas_indigenas": 1
+  },
+  "categoria_indigena": "Municipio indígena"
+}</code></pre>
+    <p><code>categoria_indigena</code> se incluye en el catálogo, pero no en la respuesta de ficha individual. Los valores que dependen de reglas o datos pueden ser <code>null</code>.</p>
+
+    <h2>Errores comunes</h2>
+    <table>
+      <thead>
+        <tr><th>HTTP</th><th>Significado</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>400</td><td>Parámetro, filtro o clave geoestadística no válida.</td></tr>
+        <tr><td>401</td><td>Falta la clave de API o no es válida.</td></tr>
+        <tr><td>404</td><td>La clave del municipio no pertenece al catálogo de Hidalgo.</td></tr>
+        <tr><td>405</td><td>El endpoint solo acepta solicitudes GET.</td></tr>
+        <tr><td>502</td><td>No fue posible construir u obtener la información municipal.</td></tr>
+        <tr><td>503</td><td>La API aún no está configurada.</td></tr>
+      </tbody>
+    </table>
+    <p>Los errores se devuelven como JSON con una propiedad <code>error</code> que describe el problema.</p>
+  </main>
+</body>
+</html>
